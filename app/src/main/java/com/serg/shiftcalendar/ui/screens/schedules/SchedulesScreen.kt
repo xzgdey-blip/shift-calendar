@@ -141,6 +141,8 @@ class SchedulesViewModel(application: Application) : AndroidViewModel(applicatio
         kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
             prefs.setSelectedProfileId(id)
             com.serg.shiftcalendar.widget.doRefreshShiftWidget(getApplication())
+            kotlinx.coroutines.delay(500)
+            com.serg.shiftcalendar.widget.doRefreshShiftWidget(getApplication())
         }
     }
 

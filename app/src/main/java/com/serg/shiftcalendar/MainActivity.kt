@@ -34,7 +34,18 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        lifecycleScope.launch { refreshShiftWidget(this@MainActivity) }
+        (application as ShiftCalendarApp).applicationScope.launch {
+            kotlinx.coroutines.delay(100)
+            refreshShiftWidget(this@MainActivity)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        (application as ShiftCalendarApp).applicationScope.launch {
+            kotlinx.coroutines.delay(200)
+            refreshShiftWidget(this@MainActivity)
+        }
     }
 
     override fun onStop() {
