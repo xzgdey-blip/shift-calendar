@@ -6,9 +6,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.LocalSize
-import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
+import androidx.glance.action.actionStartActivity
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.cornerRadius
@@ -27,6 +26,7 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
+import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.serg.shiftcalendar.MainActivity
@@ -38,16 +38,21 @@ import com.serg.shiftcalendar.data.repository.ShiftTypeRepository
 import com.serg.shiftcalendar.domain.calc.ScheduleCalculator
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle as JavaTextStyle
 import java.util.Locale
 
 private val bgColor = Color(0xFF141428)
-private val accentFallback = Color(0xFF8B7CF6)
+private val todayBorder = Color(0xFFFFFFFF)
 private val textPrimary = Color(0xFFFFFFFF)
 private val textSecondary = Color(0xFFC9C9DA)
-private val textMuted = Color(0xFF8E8EA6)
+private val emptyCell = Color(0xFF2A2A3A)
 
-private val dateFormatter = DateTimeFormatter.ofPattern("d MMMM", Locale.forLanguageTag("ru"))
+data class WidgetDay(
+    val date: LocalDate,
+    val label: String,
+    val color: Color,
+    val isToday: Boolean
+)
 
 class ShiftWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -60,93 +65,90 @@ class ShiftWidget : GlanceAppWidget() {
         val selectedId = CalendarPreferences(context).selectedProfileId.first()
         val profile = profiles.find { it.id == selectedId } ?: profiles.firstOrNull()
         val schedule = profile?.let { scheduleRepo.getById(it.scheduleId) }
-        val shiftType = if (profile != null && schedule != null) {
-            ScheduleCalculator.shiftFor(schedule, profile.startDate, LocalDate.now())
-                ?.let { shiftId -> typeRepo.observeAll().first().find { it.id == shiftId } }
-        } else null
+        val types = typeRepo.observeAll().first()
 
-        val accent = shiftType?.let { Color(it.color) } ?: accentFallback
-        val title = when {
-            profile == null -> "График не выбран"
-            shiftType != null -> shiftType.name
-            else -> "Нет смены"
+        val today = LocalDate.now()
+        val days = listOf(today.minusDays(1), today, today.plusDays(1), today.plusDays(2)).map { d ->
+            val shiftId = if (profile != null && schedule != null) {
+                ScheduleCalculator.shiftFor(schedule, profile.startDate, d)
+            } else null
+            val shift = shiftId?.let { sid -> types.find { it.id == sid } }
+            WidgetDay(
+                date = d,
+                label = shift?.shortLabel?.ifBlank { shift.name.take(2) } ?: "—",
+                color = shift?.let { Color(it.color) } ?: emptyCell,
+                isToday = d == today
+            )
         }
-        val subtitle = when {
-            profile == null -> "Откройте приложение"
-            shiftType != null -> shiftType.shortLabel.ifBlank { "Смена" }
-            else -> "В этот день отдых"
-        }
-        val today = LocalDate.now().format(dateFormatter)
 
         provideContent {
-            val size = LocalSize.current
-            val showProfile = size.height >= 96.dp
-
             Column(
                 modifier = GlanceModifier
                     .fillMaxSize()
                     .background(ColorProvider(bgColor))
-                    .cornerRadius(22.dp)
-                    .padding(14.dp)
+                    .cornerRadius(18.dp)
+                    .padding(6.dp)
                     .clickable(actionStartActivity<MainActivity>())
             ) {
                 Row(
-                    modifier = GlanceModifier.fillMaxWidth(),
+                    modifier = GlanceModifier.fillMaxSize(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "СЕГОДНЯ",
-                        modifier = GlanceModifier.defaultWeight(),
-                        style = TextStyle(
-                            color = ColorProvider(textMuted),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        maxLines = 1
-                    )
-                    Text(
-                        text = today,
-                        style = TextStyle(color = ColorProvider(textSecondary), fontSize = 12.sp),
-                        maxLines = 1
-                    )
-                }
-
-                Spacer(modifier = GlanceModifier.defaultWeight())
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = GlanceModifier
-                            .width(5.dp)
-                            .height(46.dp)
-                            .background(ColorProvider(accent))
-                            .cornerRadius(3.dp)
-                    ) {}
-                    Spacer(modifier = GlanceModifier.width(10.dp))
-                    Column {
-                        Text(
-                            text = title,
-                            style = TextStyle(
-                                color = ColorProvider(textPrimary),
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            maxLines = 1
-                        )
-                        Text(
-                            text = subtitle,
-                            style = TextStyle(color = ColorProvider(textSecondary), fontSize = 13.sp),
-                            maxLines = 1
-                        )
+                    days.forEach { day ->
+                        Box(
+                            modifier = if (day.isToday) {
+                                GlanceModifier.defaultWeight()
+                                    .padding(3.dp)
+                                    .background(ColorProvider(todayBorder))
+                                    .cornerRadius(14.dp)
+                                    .padding(2.dp)
+                            } else {
+                                GlanceModifier.defaultWeight().padding(3.dp)
+                            },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                modifier = GlanceModifier
+                                    .fillMaxSize()
+                                    .background(ColorProvider(day.color))
+                                    .cornerRadius(12.dp)
+                                    .padding(4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = day.date.dayOfMonth.toString(),
+                                    style = TextStyle(
+                                        color = ColorProvider(textPrimary),
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        textAlign = TextAlign.Center
+                                    ),
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = day.date.month.getDisplayName(JavaTextStyle.SHORT, Locale.forLanguageTag("ru"))
+                                        .replace(".", "").take(3),
+                                    style = TextStyle(
+                                        color = ColorProvider(textSecondary),
+                                        fontSize = 10.sp,
+                                        textAlign = TextAlign.Center
+                                    ),
+                                    maxLines = 1
+                                )
+                                Spacer(modifier = GlanceModifier.height(2.dp))
+                                Text(
+                                    text = day.label,
+                                    style = TextStyle(
+                                        color = ColorProvider(textPrimary),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        textAlign = TextAlign.Center
+                                    ),
+                                    maxLines = 1
+                                )
+                            }
+                        }
                     }
-                }
-
-                if (showProfile && profile != null) {
-                    Spacer(modifier = GlanceModifier.height(8.dp))
-                    Text(
-                        text = profile.name,
-                        style = TextStyle(color = ColorProvider(textMuted), fontSize = 11.sp),
-                        maxLines = 1
-                    )
                 }
             }
         }
