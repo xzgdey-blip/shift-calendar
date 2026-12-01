@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="68" viewBox="0 0 360 68" role="img" aria-label="Угостить автора кофе">
+  <defs>
+    <linearGradient id="coffeeBtn" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE066"/>
+      <stop offset="1" stop-color="#FFB300"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="358" height="66" rx="33" fill="url(#coffeeBtn)" stroke="#E09B00" stroke-width="2"/>
+  <rect x="31" y="27" width="26" height="22" rx="6" fill="#3A2A00"/>
+  <path d="M57 32h5a7 7 0 0 1 0 14h-5" fill="none" stroke="#3A2A00" stroke-width="4" stroke-linecap="round"/>
+  <path d="M39 19c0-3 3-3 3-6M47 19c0-3 3-3 3-6" fill="none" stroke="#3A2A00" stroke-width="2.5" stroke-linecap="round"/>
+  <text x="80" y="43" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#2B2100">Угостить автора кофе</text>
+</svg>
