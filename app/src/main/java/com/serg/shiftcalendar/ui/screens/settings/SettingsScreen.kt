@@ -1,4 +1,4 @@
-﻿package com.serg.shiftcalendar.ui.screens.settings
+package com.serg.shiftcalendar.ui.screens.settings
 
 import android.app.Application
 import androidx.compose.foundation.background
@@ -58,14 +58,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     return@collect
                 }
 
-                val vyh = types.find { it.name == "Р’С‹С…" }
-                val vyhodnoy = types.find { it.name == "Р’С‹С…РѕРґРЅРѕР№" }
+                val vyh = types.find { it.name == "Вых" }
+                val vyhodnoy = types.find { it.name == "Выходной" }
                 if (!mergeDone && (vyh != null || vyhodnoy != null)) {
                     mergeDone = true
-                    val canonical = vyhodnoy ?: vyh!!.copy(name = "Р’С‹С…РѕРґРЅРѕР№")
+                    val canonical = vyhodnoy ?: vyh!!.copy(name = "Выходной")
                     val canonicalId = if (vyhodnoy != null) vyhodnoy.id else typeRepo.upsert(canonical)
                     if (vyhodnoy == null) {
-                        typeRepo.upsert(vyh!!.copy(id = canonicalId, name = "Р’С‹С…РѕРґРЅРѕР№"))
+                        typeRepo.upsert(vyh!!.copy(id = canonicalId, name = "Выходной"))
                     }
                     if (vyh != null && vyh.id != canonicalId) {
                         val schedules = scheduleRepo.observeAll().first()
@@ -79,7 +79,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     }
                 }
 
-                _types.value = types.filter { it.name != "Р’С‹С…" || types.none { t -> t.name == "Р’С‹С…РѕРґРЅРѕР№" } }
+                _types.value = types.filter { it.name != "Вых" || types.none { t -> t.name == "Выходной" } }
             }
         }
     }
@@ -88,7 +88,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         val app = getApplication() as com.serg.shiftcalendar.ShiftCalendarApp
         app.applicationScope.launch {
             typeRepo.upsert(s)
-            kotlinx.coroutines.delay(100)
             com.serg.shiftcalendar.widget.refreshShiftWidget(app)
         }
     }
@@ -97,7 +96,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         val app = getApplication() as com.serg.shiftcalendar.ShiftCalendarApp
         app.applicationScope.launch {
             typeRepo.delete(s)
-            kotlinx.coroutines.delay(100)
             com.serg.shiftcalendar.widget.refreshShiftWidget(app)
         }
     }
@@ -110,11 +108,11 @@ fun SettingsScreen(navController: androidx.navigation.NavController) {
     var editing by remember { mutableStateOf<ShiftType?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
 
-    val allowed = listOf("Р”РµРЅСЊ", "РќРѕС‡СЊ", "Р’РµС‡РµСЂ", "РЈС‚СЂРѕ", "Р’С‹С…РѕРґРЅРѕР№")
+    val allowed = listOf("День", "Ночь", "Вечер", "Утро", "Выходной")
     val shown = types.filter { it.name in allowed }.sortedBy { allowed.indexOf(it.name) }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp).statusBarsPadding()) {
-        Text("РќР°СЃС‚СЂРѕР№РєРё", style = MaterialTheme.typography.titleLarge)
+        Text("Настройки", style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
         LazyColumn(modifier = Modifier.weight(1f)) {
             items(shown) { t ->
@@ -124,11 +122,11 @@ fun SettingsScreen(navController: androidx.navigation.NavController) {
                         Spacer(Modifier.width(8.dp))
                         Text("${t.name} (${t.shortLabel})")
                     }
-                    TextButton(onClick = { editing = t }) { Text("РР·Рј.") }
+                    TextButton(onClick = { editing = t }) { Text("Изм.") }
                 }
             }
         }
-        TextButton(onClick = { navController.popBackStack() }) { Text("РќР°Р·Р°Рґ") }
+        TextButton(onClick = { navController.popBackStack() }) { Text("Назад") }
     }
 
     editing?.let { t ->
@@ -152,14 +150,14 @@ fun EditShiftDialog(shift: ShiftType, onDismiss: () -> Unit, onSave: (ShiftType)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Р РµРґР°РєС‚РёСЂРѕРІР°С‚СЊ СЃРјРµРЅСѓ") },
+        title = { Text("Редактировать смену") },
         text = {
             Column {
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("РќР°Р·РІР°РЅРёРµ") })
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Название") })
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = label, onValueChange = { label = it }, label = { Text("РЎРѕРєСЂР°С‰РµРЅРёРµ") })
+                OutlinedTextField(value = label, onValueChange = { label = it }, label = { Text("Сокращение") })
                 Spacer(Modifier.height(12.dp))
-                Text("Р¦РІРµС‚", style = MaterialTheme.typography.labelMedium)
+                Text("Цвет", style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.height(6.dp))
                 Box(
                     modifier = Modifier
@@ -201,9 +199,9 @@ fun EditShiftDialog(shift: ShiftType, onDismiss: () -> Unit, onSave: (ShiftType)
             TextButton(onClick = {
                 val color = android.graphics.Color.HSVToColor(hsv.value)
                 onSave(shift.copy(name = name, shortLabel = label, color = color))
-            }) { Text("РЎРѕС…СЂР°РЅРёС‚СЊ") }
+            }) { Text("Сохранить") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("РћС‚РјРµРЅР°") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } }
     )
 }
 
