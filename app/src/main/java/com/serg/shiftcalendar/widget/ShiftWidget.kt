@@ -1,19 +1,20 @@
 package com.serg.shiftcalendar.widget
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.action.clickable
 import androidx.glance.action.actionStartActivity
+import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -30,6 +31,11 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
 import com.serg.shiftcalendar.MainActivity
 import com.serg.shiftcalendar.ShiftCalendarApp
 import com.serg.shiftcalendar.data.prefs.CalendarPreferences
@@ -38,6 +44,7 @@ import com.serg.shiftcalendar.data.repository.ScheduleRepository
 import com.serg.shiftcalendar.data.repository.ShiftTypeRepository
 import com.serg.shiftcalendar.domain.calc.ScheduleCalculator
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
@@ -162,16 +169,14 @@ class ShiftWidgetReceiver : GlanceAppWidgetReceiver() {
 
 private val refreshMutex = Mutex()
 
-/** Обновляет все виджеты «Сегодня» после изменения профилей, графиков или смен. */
-suspend fun refreshShiftWidget(context: Context) {
+suspend fun doRefreshShiftWidget(context: Context) {
     refreshMutex.withLock {
         val appContext = context.applicationContext
         val manager = GlanceAppWidgetManager(appContext)
         val ids = manager.getGlanceIds(ShiftWidget::class.java)
         if (ids.isEmpty()) {
-            // Fallback: попробовать найти id через AppWidgetManager
-            val awm = android.appwidget.AppWidgetManager.getInstance(appContext)
-            val cn = android.content.ComponentName(appContext, ShiftWidgetReceiver::class.java)
+            val awm = AppWidgetManager.getInstance(appContext)
+            val cn = ComponentName(appContext, ShiftWidgetReceiver::class.java)
             val appWidgetIds = awm.getAppWidgetIds(cn)
             appWidgetIds.forEach { awid ->
                 try {
@@ -184,6 +189,35 @@ suspend fun refreshShiftWidget(context: Context) {
             ids.forEach { id ->
                 runCatching { ShiftWidget().update(appContext, id) }
             }
+        }
+    }
+}
+
+fun refreshShiftWidget(context: Context) {
+    val appContext = context.applicationContext
+    val app = appContext as? ShiftCalendarApp
+    app?.applicationScope?.launch {
+        runCatching { doRefreshShiftWidget(appContext) }
+    }
+    try {
+        val request = OneTimeWorkRequestBuilder<WidgetUpdateWorker>().build()
+        WorkManager.getInstance(appContext).enqueueUniqueWork(
+            "shift_widget_update",
+            ExistingWorkPolicy.REPLACE,
+            request
+        )
+    } catch (e: Exception) {
+    }
+}
+
+class WidgetUpdateWorker(appContext: Context, params: WorkerParameters) :
+    CoroutineWorker(appContext, params) {
+    override suspend fun doWork(): Result {
+        return try {
+            doRefreshShiftWidget(applicationContext)
+            Result.success()
+        } catch (e: Exception) {
+            Result.retry()
         }
     }
 }

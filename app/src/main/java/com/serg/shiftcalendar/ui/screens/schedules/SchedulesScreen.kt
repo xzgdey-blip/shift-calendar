@@ -35,6 +35,7 @@ import com.serg.shiftcalendar.domain.model.ScheduleTemplates
 import com.serg.shiftcalendar.domain.model.ShiftType
 import com.serg.shiftcalendar.widget.refreshShiftWidget
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
@@ -136,10 +137,9 @@ class SchedulesViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun applyProfile(id: Long) {
         _selectedProfileId.value = id
-        val app = getApplication() as com.serg.shiftcalendar.ShiftCalendarApp
-        app.applicationScope.launch {
+        kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
             prefs.setSelectedProfileId(id)
-            com.serg.shiftcalendar.widget.refreshShiftWidget(app)
+            com.serg.shiftcalendar.widget.doRefreshShiftWidget(getApplication())
         }
     }
 
