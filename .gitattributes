@@ -1,0 +1,16 @@
+* text=auto
+
+# Скрипты оболочки — только LF, иначе ./gradlew не запускается на Linux/macOS
+gradlew text eol=lf
+*.sh text eol=lf
+
+# Windows-скрипты
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Бинарные файлы
+*.png binary
+*.jpg binary
+*.webp binary
+*.jar binary
+*.jks binary
