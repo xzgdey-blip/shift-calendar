@@ -42,5 +42,9 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/shift_widget_info" />
         </receiver>
+
+        <receiver
+            android:name=".widget.WidgetAlarmReceiver"
+            android:exported="false" />
     </application>
 </manifest>

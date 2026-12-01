@@ -19,5 +19,6 @@ class ShiftCalendarApp : Application() {
             AppDatabase::class.java,
             "shift_calendar.db"
         ).fallbackToDestructiveMigration().build()
+        com.serg.shiftcalendar.widget.scheduleWidgetAlarm(this)
     }
 }
