@@ -85,8 +85,6 @@ class ShiftWidget : GlanceAppWidget() {
             Column(
                 modifier = GlanceModifier
                     .fillMaxSize()
-                    .background(ColorProvider(bgColor))
-                    .cornerRadius(18.dp)
                     .padding(6.dp)
                     .clickable(actionStartActivity<MainActivity>())
             ) {
