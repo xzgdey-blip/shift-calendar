@@ -9,6 +9,7 @@ import androidx.glance.GlanceModifier
 import androidx.glance.action.clickable
 import androidx.glance.action.actionStartActivity
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
@@ -164,6 +165,25 @@ private val refreshMutex = Mutex()
 /** Обновляет все виджеты «Сегодня» после изменения профилей, графиков или смен. */
 suspend fun refreshShiftWidget(context: Context) {
     refreshMutex.withLock {
-        runCatching { ShiftWidget().updateAll(context.applicationContext) }
+        val appContext = context.applicationContext
+        val manager = GlanceAppWidgetManager(appContext)
+        val ids = manager.getGlanceIds(ShiftWidget::class.java)
+        if (ids.isEmpty()) {
+            // Fallback: попробовать найти id через AppWidgetManager
+            val awm = android.appwidget.AppWidgetManager.getInstance(appContext)
+            val cn = android.content.ComponentName(appContext, ShiftWidgetReceiver::class.java)
+            val appWidgetIds = awm.getAppWidgetIds(cn)
+            appWidgetIds.forEach { awid ->
+                try {
+                    val gid = manager.getGlanceIdBy(awid)
+                    ShiftWidget().update(appContext, gid)
+                } catch (e: Exception) {
+                }
+            }
+        } else {
+            ids.forEach { id ->
+                runCatching { ShiftWidget().update(appContext, id) }
+            }
+        }
     }
 }

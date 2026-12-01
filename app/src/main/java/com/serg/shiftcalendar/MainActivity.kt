@@ -36,6 +36,11 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         lifecycleScope.launch { refreshShiftWidget(this@MainActivity) }
     }
+
+    override fun onStop() {
+        super.onStop()
+        lifecycleScope.launch { refreshShiftWidget(this@MainActivity) }
+    }
 }
 
 @Composable
