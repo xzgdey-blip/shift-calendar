@@ -3,6 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_placeholder_bg"
+    android:gravity="bottom"
     android:orientation="vertical"
     android:padding="14dp">
 
@@ -14,14 +15,10 @@
         android:textSize="11sp"
         android:textStyle="bold" />
 
-    <Space
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
-
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
         android:text="Сменный календарь"
         android:textColor="#FFFFFF"
         android:textSize="20sp"
