@@ -26,9 +26,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import coil.compose.AsyncImage
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -101,9 +98,6 @@ fun CalendarScreen(navController: androidx.navigation.NavController) {
 
     val gradient = Brush.verticalGradient(colors = listOf(Color(0xFF0D0D1A), Color(0xFF1A0033)))
     Box(modifier = Modifier.fillMaxSize().background(gradient)) {
-        state.backgroundUri?.let { uri ->
-            AsyncImage(model = uri, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop, alpha = 0.3f)
-        }
         Column(modifier = Modifier.fillMaxSize().padding(8.dp).statusBarsPadding()) {
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {

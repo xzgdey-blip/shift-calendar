@@ -25,6 +25,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.serg.shiftcalendar.ShiftCalendarApp
 import com.serg.shiftcalendar.data.repository.ShiftTypeRepository
 import com.serg.shiftcalendar.domain.model.ShiftType
+import com.serg.shiftcalendar.widget.refreshShiftWidget
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -84,11 +85,17 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun save(s: ShiftType) {
-        viewModelScope.launch { typeRepo.upsert(s) }
+        viewModelScope.launch {
+            typeRepo.upsert(s)
+            refreshShiftWidget(app)
+        }
     }
 
     fun delete(s: ShiftType) {
-        viewModelScope.launch { typeRepo.delete(s) }
+        viewModelScope.launch {
+            typeRepo.delete(s)
+            refreshShiftWidget(app)
+        }
     }
 }
 

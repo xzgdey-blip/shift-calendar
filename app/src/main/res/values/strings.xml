@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Сменный календарь</string>
+    <string name="widget_description">Текущая смена на сегодня</string>
 </resources>

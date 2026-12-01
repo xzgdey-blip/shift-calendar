@@ -33,6 +33,7 @@ import com.serg.shiftcalendar.domain.model.Profile
 import com.serg.shiftcalendar.domain.model.Schedule
 import com.serg.shiftcalendar.domain.model.ScheduleTemplates
 import com.serg.shiftcalendar.domain.model.ShiftType
+import com.serg.shiftcalendar.widget.refreshShiftWidget
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -91,6 +92,7 @@ class SchedulesViewModel(application: Application) : AndroidViewModel(applicatio
             }
             val schedId = scheduleRepo.upsert(Schedule(0, template.name, cycle, LocalDate.now()))
             profileRepo.upsert(Profile(0, profileName, schedId, LocalDate.now()))
+            refreshShiftWidget(app)
         }
     }
 
@@ -108,6 +110,7 @@ class SchedulesViewModel(application: Application) : AndroidViewModel(applicatio
             }
             val schedId = scheduleRepo.upsert(Schedule(0, name, cycle, startDate))
             profileRepo.upsert(Profile(0, profileName, schedId, startDate))
+            refreshShiftWidget(app)
         }
     }
 
@@ -124,19 +127,29 @@ class SchedulesViewModel(application: Application) : AndroidViewModel(applicatio
                 }
             }
             scheduleRepo.upsert(schedule.copy(name = name, cycle = cycle, startDate = startDate))
+            refreshShiftWidget(app)
         }
     }
 
     fun applyProfile(id: Long) {
-        viewModelScope.launch { prefs.setSelectedProfileId(id) }
+        viewModelScope.launch {
+            prefs.setSelectedProfileId(id)
+            refreshShiftWidget(app)
+        }
     }
 
     fun deleteProfile(p: Profile) {
-        viewModelScope.launch { profileRepo.delete(p) }
+        viewModelScope.launch {
+            profileRepo.delete(p)
+            refreshShiftWidget(app)
+        }
     }
 
     fun deleteSchedule(s: Schedule) {
-        viewModelScope.launch { scheduleRepo.delete(s) }
+        viewModelScope.launch {
+            scheduleRepo.delete(s)
+            refreshShiftWidget(app)
+        }
     }
 }
 

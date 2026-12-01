@@ -28,8 +28,7 @@ data class CalendarUiState(
     val schedule: Schedule? = null,
     val shifts: Map<LocalDate, Long> = emptyMap(),
     val secondShifts: Map<LocalDate, Long> = emptyMap(),
-    val secondProfileId: Long? = null,
-    val backgroundUri: String? = null
+    val secondProfileId: Long? = null
 )
 
 class CalendarViewModel(application: Application) : AndroidViewModel(application) {
@@ -123,10 +122,6 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
 
     fun jumpToMonth(ym: YearMonth) {
         _state.update { it.copy(currentMonth = ym) }
-    }
-
-    fun setBackgroundUri(uri: String?) {
-        viewModelScope.launch { prefs.setBackgroundUri(uri) }
     }
 
     private fun recompute() {
