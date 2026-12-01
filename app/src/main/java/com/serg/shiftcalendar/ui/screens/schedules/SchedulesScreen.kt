@@ -1,4 +1,4 @@
-package com.serg.shiftcalendar.ui.screens.schedules
+﻿package com.serg.shiftcalendar.ui.screens.schedules
 
 import android.app.Application
 import androidx.compose.foundation.background
@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 
-private val monthNames = listOf("Янв", "Фев", "Мар", "Апр", "Май", "Июн", "Июл", "Авг", "Сен", "Окт", "Ноя", "Дек")
+private val monthNames = listOf("РЇРЅРІ", "Р¤РµРІ", "РњР°СЂ", "РђРїСЂ", "РњР°Р№", "РСЋРЅ", "РСЋР»", "РђРІРі", "РЎРµРЅ", "РћРєС‚", "РќРѕСЏ", "Р”РµРє")
 
 data class SchedulesUiState(
     val profiles: List<Profile> = emptyList(),
@@ -82,7 +82,8 @@ class SchedulesViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun createFromTemplate(templateName: String, profileName: String = templateName) {
-        viewModelScope.launch {
+        val app = getApplication() as com.serg.shiftcalendar.ShiftCalendarApp
+        app.applicationScope.launch {
             val template = ScheduleTemplates.all.find { it.name == templateName } ?: return@launch
             val nameToId = ensureShiftTypes().toMutableMap()
             val cycle = template.cycleNames.map { nm ->
@@ -92,12 +93,14 @@ class SchedulesViewModel(application: Application) : AndroidViewModel(applicatio
             }
             val schedId = scheduleRepo.upsert(Schedule(0, template.name, cycle, LocalDate.now()))
             profileRepo.upsert(Profile(0, profileName, schedId, LocalDate.now()))
-            refreshShiftWidget(app)
+            kotlinx.coroutines.delay(100)
+            com.serg.shiftcalendar.widget.refreshShiftWidget(app)
         }
     }
 
     fun createCustom(name: String, cycleNames: List<String>, startDate: LocalDate, profileName: String = name) {
-        viewModelScope.launch {
+        val app = getApplication() as com.serg.shiftcalendar.ShiftCalendarApp
+        app.applicationScope.launch {
             val existing = _state.value.shiftTypes.associateBy { it.name }.toMutableMap()
             val cycle = cycleNames.map { nm ->
                 val found = existing[nm]
@@ -110,12 +113,14 @@ class SchedulesViewModel(application: Application) : AndroidViewModel(applicatio
             }
             val schedId = scheduleRepo.upsert(Schedule(0, name, cycle, startDate))
             profileRepo.upsert(Profile(0, profileName, schedId, startDate))
-            refreshShiftWidget(app)
+            kotlinx.coroutines.delay(100)
+            com.serg.shiftcalendar.widget.refreshShiftWidget(app)
         }
     }
 
     fun updateScheduleWithNames(schedule: Schedule, name: String, cycleNames: List<String>, startDate: LocalDate) {
-        viewModelScope.launch {
+        val app = getApplication() as com.serg.shiftcalendar.ShiftCalendarApp
+        app.applicationScope.launch {
             val existing = _state.value.shiftTypes.associateBy { it.name }.toMutableMap()
             val cycle = cycleNames.map { nm ->
                 val found = existing[nm]
@@ -127,28 +132,35 @@ class SchedulesViewModel(application: Application) : AndroidViewModel(applicatio
                 }
             }
             scheduleRepo.upsert(schedule.copy(name = name, cycle = cycle, startDate = startDate))
-            refreshShiftWidget(app)
+            kotlinx.coroutines.delay(100)
+            com.serg.shiftcalendar.widget.refreshShiftWidget(app)
         }
     }
 
     fun applyProfile(id: Long) {
-        viewModelScope.launch {
+        _selectedProfileId.value = id
+        val app = getApplication() as com.serg.shiftcalendar.ShiftCalendarApp
+        app.applicationScope.launch {
             prefs.setSelectedProfileId(id)
-            refreshShiftWidget(app)
+            com.serg.shiftcalendar.widget.refreshShiftWidget(app)
         }
     }
 
     fun deleteProfile(p: Profile) {
-        viewModelScope.launch {
+        val app = getApplication() as com.serg.shiftcalendar.ShiftCalendarApp
+        app.applicationScope.launch {
             profileRepo.delete(p)
-            refreshShiftWidget(app)
+            kotlinx.coroutines.delay(100)
+            com.serg.shiftcalendar.widget.refreshShiftWidget(app)
         }
     }
 
     fun deleteSchedule(s: Schedule) {
-        viewModelScope.launch {
+        val app = getApplication() as com.serg.shiftcalendar.ShiftCalendarApp
+        app.applicationScope.launch {
             scheduleRepo.delete(s)
-            refreshShiftWidget(app)
+            kotlinx.coroutines.delay(100)
+            com.serg.shiftcalendar.widget.refreshShiftWidget(app)
         }
     }
 }
@@ -163,11 +175,11 @@ fun SchedulesScreen(navController: androidx.navigation.NavController) {
     var editing by remember { mutableStateOf<Schedule?>(null) }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp).statusBarsPadding()) {
-        Text("Графики", style = MaterialTheme.typography.titleLarge)
+        Text("Р“СЂР°С„РёРєРё", style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
-        Button(onClick = { showTemplates = true }) { Text("Добавить из шаблона") }
+        Button(onClick = { showTemplates = true }) { Text("Р”РѕР±Р°РІРёС‚СЊ РёР· С€Р°Р±Р»РѕРЅР°") }
         Spacer(Modifier.height(4.dp))
-        Button(onClick = { showCustom = true }) { Text("Создать свой график") }
+        Button(onClick = { showCustom = true }) { Text("РЎРѕР·РґР°С‚СЊ СЃРІРѕР№ РіСЂР°С„РёРє") }
         Spacer(Modifier.height(8.dp))
         LazyColumn {
             items(state.schedules) { s ->
@@ -175,30 +187,30 @@ fun SchedulesScreen(navController: androidx.navigation.NavController) {
                 Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).then(if (isSelected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.medium) else Modifier)) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(s.name, style = MaterialTheme.typography.titleMedium)
-                        Text("Цикл: " + s.cycle.map { id -> state.shiftTypes.find { it.id == id }?.name ?: "?" }.joinToString(", "), style = MaterialTheme.typography.bodySmall)
-                        Text("Старт: " + (s.startDate?.toString() ?: ""), style = MaterialTheme.typography.bodySmall)
+                        Text("Р¦РёРєР»: " + s.cycle.map { id -> state.shiftTypes.find { it.id == id }?.name ?: "?" }.joinToString(", "), style = MaterialTheme.typography.bodySmall)
+                        Text("РЎС‚Р°СЂС‚: " + (s.startDate?.toString() ?: ""), style = MaterialTheme.typography.bodySmall)
                         state.profiles.filter { it.scheduleId == s.id }.forEach { p ->
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(p.name, style = MaterialTheme.typography.bodyMedium)
-                                TextButton(onClick = { vm.applyProfile(p.id) }) { Text("Применить") }
+                                TextButton(onClick = { vm.applyProfile(p.id) }) { Text("РџСЂРёРјРµРЅРёС‚СЊ") }
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = { editing = s }) { Text("Редактировать") }
-                            TextButton(onClick = { vm.deleteSchedule(s) }) { Text("Удалить") }
+                            TextButton(onClick = { editing = s }) { Text("Р РµРґР°РєС‚РёСЂРѕРІР°С‚СЊ") }
+                            TextButton(onClick = { vm.deleteSchedule(s) }) { Text("РЈРґР°Р»РёС‚СЊ") }
                         }
                     }
                 }
             }
         }
         Spacer(Modifier.weight(1f))
-        TextButton(onClick = { navController.popBackStack() }) { Text("Назад") }
+        TextButton(onClick = { navController.popBackStack() }) { Text("РќР°Р·Р°Рґ") }
     }
 
     if (showTemplates) {
         AlertDialog(
             onDismissRequest = { showTemplates = false },
-            title = { Text("Выберите шаблон") },
+            title = { Text("Р’С‹Р±РµСЂРёС‚Рµ С€Р°Р±Р»РѕРЅ") },
             text = {
                 LazyColumn {
                     items(ScheduleTemplates.all) { t ->
@@ -206,7 +218,7 @@ fun SchedulesScreen(navController: androidx.navigation.NavController) {
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { showTemplates = false }) { Text("Закрыть") } }
+            confirmButton = { TextButton(onClick = { showTemplates = false }) { Text("Р—Р°РєСЂС‹С‚СЊ") } }
         )
     }
 
@@ -230,14 +242,14 @@ fun EditScheduleDialog(schedule: Schedule, types: List<ShiftType>, onDismiss: ()
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Редактировать график") },
+        title = { Text("Р РµРґР°РєС‚РёСЂРѕРІР°С‚СЊ РіСЂР°С„РёРє") },
         text = {
             Column {
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Название") })
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("РќР°Р·РІР°РЅРёРµ") })
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = cycleText, onValueChange = { cycleText = it }, label = { Text("Цикл (имена смен через запятую)") })
+                OutlinedTextField(value = cycleText, onValueChange = { cycleText = it }, label = { Text("Р¦РёРєР» (РёРјРµРЅР° СЃРјРµРЅ С‡РµСЂРµР· Р·Р°РїСЏС‚СѓСЋ)") })
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = startDateText, onValueChange = { startDateText = it }, label = { Text("Стартовая дата (ГГГГ-ММ-ДД)") })
+                OutlinedTextField(value = startDateText, onValueChange = { startDateText = it }, label = { Text("РЎС‚Р°СЂС‚РѕРІР°СЏ РґР°С‚Р° (Р“Р“Р“Р“-РњРњ-Р”Р”)") })
             }
         },
         confirmButton = {
@@ -245,9 +257,9 @@ fun EditScheduleDialog(schedule: Schedule, types: List<ShiftType>, onDismiss: ()
                 val cycleNames = cycleText.split(",").map { it.trim() }.filter { it.isNotBlank() }
                 val sd = try { LocalDate.parse(startDateText) } catch (e: Exception) { schedule.startDate ?: LocalDate.now() }
                 onSave(schedule, name, cycleNames, sd)
-            }) { Text("Сохранить") }
+            }) { Text("РЎРѕС…СЂР°РЅРёС‚СЊ") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("РћС‚РјРµРЅР°") } }
     )
 }
 
@@ -259,7 +271,7 @@ fun CreateCustomDialog(types: List<ShiftType>, onDismiss: () -> Unit, onSave: (S
     val cycle = remember { mutableStateListOf<String>() }
     while (cycle.size < days) cycle.add("")
     while (cycle.size > days) cycle.removeAt(cycle.lastIndex)
-    val shiftOptions = if (types.isNotEmpty()) types.map { it.name } else listOf("Утро", "День", "Вечер", "Ночь", "Выходной")
+    val shiftOptions = if (types.isNotEmpty()) types.map { it.name } else listOf("РЈС‚СЂРѕ", "Р”РµРЅСЊ", "Р’РµС‡РµСЂ", "РќРѕС‡СЊ", "Р’С‹С…РѕРґРЅРѕР№")
 
     var year by remember { mutableStateOf(startDate.year) }
     var month by remember { mutableStateOf(startDate.monthValue) }
@@ -270,12 +282,12 @@ fun CreateCustomDialog(types: List<ShiftType>, onDismiss: () -> Unit, onSave: (S
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Создать свой график (трафарет)") },
+        title = { Text("РЎРѕР·РґР°С‚СЊ СЃРІРѕР№ РіСЂР°С„РёРє (С‚СЂР°С„Р°СЂРµС‚)") },
         text = {
             Column {
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Название графика") })
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("РќР°Р·РІР°РЅРёРµ РіСЂР°С„РёРєР°") })
                 Spacer(Modifier.height(8.dp))
-                Text("Дата начала:", style = MaterialTheme.typography.labelMedium)
+                Text("Р”Р°С‚Р° РЅР°С‡Р°Р»Р°:", style = MaterialTheme.typography.labelMedium)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -302,14 +314,14 @@ fun CreateCustomDialog(types: List<ShiftType>, onDismiss: () -> Unit, onSave: (S
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Дней в цикле: $days")
+                    Text("Р”РЅРµР№ РІ С†РёРєР»Рµ: $days")
                     Spacer(Modifier.width(8.dp))
                     Button(onClick = { if (days > 1) days-- }) { Text("-") }
                     Spacer(Modifier.width(4.dp))
                     Button(onClick = { if (days < 31) days++ }) { Text("+") }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("Нажимайте на день, чтобы менять смену:", style = MaterialTheme.typography.labelMedium)
+                Text("РќР°Р¶РёРјР°Р№С‚Рµ РЅР° РґРµРЅСЊ, С‡С‚РѕР±С‹ РјРµРЅСЏС‚СЊ СЃРјРµРЅСѓ:", style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.height(4.dp))
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     val cols = 7
@@ -320,11 +332,11 @@ fun CreateCustomDialog(types: List<ShiftType>, onDismiss: () -> Unit, onSave: (S
                                 val idx = row * cols + col
                                 if (idx < days) {
                                     val shiftColor = when (cycle[idx]) {
-                                        "День" -> Color(0xFF4CAF50)
-                                        "Ночь" -> Color(0xFF2196F3)
-                                        "Вечер" -> Color(0xFFFF9800)
-                                        "Утро" -> Color(0xFFFFEB3B)
-                                        "Выходной", "Вых" -> Color(0xFF9E9E9E)
+                                        "Р”РµРЅСЊ" -> Color(0xFF4CAF50)
+                                        "РќРѕС‡СЊ" -> Color(0xFF2196F3)
+                                        "Р’РµС‡РµСЂ" -> Color(0xFFFF9800)
+                                        "РЈС‚СЂРѕ" -> Color(0xFFFFEB3B)
+                                        "Р’С‹С…РѕРґРЅРѕР№", "Р’С‹С…" -> Color(0xFF9E9E9E)
                                         else -> if (cycle[idx].isBlank()) Color(0xFFE0E0E0) else Color(0xFF4CAF50)
                                     }
                                     Box(
@@ -357,11 +369,11 @@ fun CreateCustomDialog(types: List<ShiftType>, onDismiss: () -> Unit, onSave: (S
                 val sd = LocalDate.of(year, month, day)
                 val trimmed = cycle.toMutableList()
                 while (trimmed.isNotEmpty() && trimmed.last().isBlank()) trimmed.removeAt(trimmed.lastIndex)
-                val selected = trimmed.map { if (it.isBlank()) "Выходной" else it }
-                onSave(name.ifBlank { "Мой график" }, selected, sd)
-            }) { Text("Сохранить") }
+                val selected = trimmed.map { if (it.isBlank()) "Р’С‹С…РѕРґРЅРѕР№" else it }
+                onSave(name.ifBlank { "РњРѕР№ РіСЂР°С„РёРє" }, selected, sd)
+            }) { Text("РЎРѕС…СЂР°РЅРёС‚СЊ") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("РћС‚РјРµРЅР°") } }
     )
 }
 
