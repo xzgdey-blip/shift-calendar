@@ -107,6 +107,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
 
     fun selectProfile(id: Long?) {
         _state.update { it.copy(selectedProfileId = id) }
+        com.serg.shiftcalendar.data.prefs.CalendarPreferences.setSelectedProfileIdSync(getApplication(), id)
         recompute()
     }
 

@@ -72,7 +72,7 @@ class ShiftWidget : GlanceAppWidget() {
         val typeRepo = ShiftTypeRepository(app.database.shiftTypeDao())
 
         val profiles = profileRepo.observeAll().first()
-        val selectedId = CalendarPreferences(context).selectedProfileId.first()
+        val selectedId = CalendarPreferences.getSelectedProfileIdSync(context)
         val profile = profiles.find { it.id == selectedId } ?: profiles.firstOrNull()
         val schedule = profile?.let { scheduleRepo.getById(it.scheduleId) }
         val types = typeRepo.observeAll().first()

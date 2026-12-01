@@ -137,6 +137,7 @@ class SchedulesViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun applyProfile(id: Long) {
         _selectedProfileId.value = id
+        com.serg.shiftcalendar.data.prefs.CalendarPreferences.setSelectedProfileIdSync(getApplication(), id)
         kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
             prefs.setSelectedProfileId(id)
             com.serg.shiftcalendar.widget.doRefreshShiftWidget(getApplication())
@@ -185,7 +186,7 @@ fun SchedulesScreen(navController: androidx.navigation.NavController) {
                         Text("Цикл: " + s.cycle.map { id -> state.shiftTypes.find { it.id == id }?.name ?: "?" }.joinToString(", "), style = MaterialTheme.typography.bodySmall)
                         Text("Старт: " + (s.startDate?.toString() ?: ""), style = MaterialTheme.typography.bodySmall)
                         state.profiles.filter { it.scheduleId == s.id }.forEach { p ->
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth().clickable { vm.applyProfile(p.id) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(p.name, style = MaterialTheme.typography.bodyMedium)
                                 TextButton(onClick = { vm.applyProfile(p.id) }) { Text("Применить") }
                             }

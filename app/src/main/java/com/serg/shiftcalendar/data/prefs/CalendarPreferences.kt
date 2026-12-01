@@ -17,4 +17,21 @@ class CalendarPreferences(private val context: Context) {
             if (id == null) prefs.remove(SEL_KEY) else prefs[SEL_KEY] = id
         }
     }
+
+    companion object {
+        private const val PREFS_NAME = "shift_widget_sync"
+        private const val KEY_SELECTED = "selected_profile"
+
+        fun getSelectedProfileIdSync(context: Context): Long? {
+            val p = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            if (!p.contains(KEY_SELECTED)) return null
+            return p.getLong(KEY_SELECTED, -1L).takeIf { it >= 0 }
+        }
+
+        fun setSelectedProfileIdSync(context: Context, id: Long?) {
+            val p = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            if (id == null) p.edit().remove(KEY_SELECTED).commit()
+            else p.edit().putLong(KEY_SELECTED, id).commit()
+        }
+    }
 }
