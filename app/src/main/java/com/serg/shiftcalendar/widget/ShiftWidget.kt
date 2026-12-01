@@ -37,6 +37,8 @@ import com.serg.shiftcalendar.data.repository.ScheduleRepository
 import com.serg.shiftcalendar.data.repository.ShiftTypeRepository
 import com.serg.shiftcalendar.domain.calc.ScheduleCalculator
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 import java.time.format.TextStyle as JavaTextStyle
 import java.util.Locale
@@ -157,7 +159,11 @@ class ShiftWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = ShiftWidget()
 }
 
+private val refreshMutex = Mutex()
+
 /** Обновляет все виджеты «Сегодня» после изменения профилей, графиков или смен. */
 suspend fun refreshShiftWidget(context: Context) {
-    runCatching { ShiftWidget().updateAll(context.applicationContext) }
+    refreshMutex.withLock {
+        runCatching { ShiftWidget().updateAll(context.applicationContext) }
+    }
 }

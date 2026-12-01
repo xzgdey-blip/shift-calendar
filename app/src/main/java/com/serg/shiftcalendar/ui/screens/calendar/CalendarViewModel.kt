@@ -12,7 +12,6 @@ import com.serg.shiftcalendar.domain.calc.ScheduleCalculator
 import com.serg.shiftcalendar.domain.model.Profile
 import com.serg.shiftcalendar.domain.model.Schedule
 import com.serg.shiftcalendar.domain.model.ShiftType
-import com.serg.shiftcalendar.widget.refreshShiftWidget
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -109,7 +108,6 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     fun selectProfile(id: Long?) {
         _state.update { it.copy(selectedProfileId = id) }
         recompute()
-        viewModelScope.launch { refreshShiftWidget(getApplication()) }
     }
 
     fun selectSecondProfile(id: Long?) {
